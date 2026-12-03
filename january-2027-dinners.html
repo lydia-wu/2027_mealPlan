@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>January 2027 Dinners</title>
+<style>
+:root{--bg:#fbf7f1;--card:#fff;--ink:#2d2a26;--mut:#6f675e;--line:#e8dfd3;--acc:#a8432a}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:900px;margin:auto;padding:12px}h1{font-size:1.4rem;margin:8px 0}h2{font-size:1.15rem;margin:22px 0 8px}h3{margin:0 0 6px;font-size:1rem}h4{margin:12px 0 4px}
+.tabs{display:flex;gap:8px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
+button,select{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px}
+.tabs button{flex:1}.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#sync{font-size:.8rem;color:var(--mut)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.dow{text-align:center;font-size:.75rem;color:var(--mut)}
+.day{padding:3px 1px;min-height:66px;text-align:center;border-radius:8px;font-size:.66rem;line-height:1.2;overflow:hidden;overflow-wrap:anywhere}
+.day b{display:block;font-size:.8rem}.day span{display:block;font-size:1.15rem}.day.sel{outline:3px solid var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.warn{background:#fff1cc;border-radius:8px;padding:8px;margin:6px 0;font-size:.9rem}
+.tag{display:inline-block;font-size:.72rem;border-radius:12px;padding:2px 8px;margin:2px;background:#e8f0e2}
+ul,ol{padding-left:20px;margin:4px 0}.row{border-top:1px solid var(--line);padding:8px 0}
+label.item{display:flex;gap:10px;padding:7px 0;align-items:flex-start}label.item input{width:22px;height:22px;flex:none}
+label.item.done span{text-decoration:line-through;color:var(--mut)}
+select{max-width:100%;font-size:.9rem}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600}
+</style></head><body><main>
+<h1>🍲 January 2027 Dinners</h1><div id="sync"></div>
+<div class="tabs"><button id="t1" class="on">📅 Meal Plan</button><button id="t2">🛒 Shopping</button></div>
+<section id="p1"><div id="today"></div><div class="cal" id="cal"></div><div id="detail"></div>
+<h2>Week by week</h2><div id="weeks"></div>
+<h2>All recipes</h2><div id="recipes"></div>
+<div class="card"><b>Little ones:</b> chop shrimp, meat and tofu small, grind nuts finely (no whole nuts), and salt your own bowl at the table. Cool leftovers within 2 hours, eat within 3–4 days, and reheat until steaming, then check the temperature before serving.</div>
+<button id="reset">Reset meals to original plan</button></section>
+<section id="p2" hidden><h2>Shopping trips</h2><div id="trips"></div><h2>Price estimates and where to buy</h2><div id="prices"></div></section>
+</main>
+<script>
+/* ===== SYNC SETTINGS (paste from Supabase) ===== */
+const SUPABASE_URL = "https://fwajofdmqqquysqkeqrh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_UHv7MHFFVveV4lX--M3Ovg_9PiIzZHZ"; // publishable (anon) key only, never the secret key
+/* =============================================== */
+const R={
+avgo:{e:"🍋",n:"Avgolemono chicken soup",side:"Sourdough toast + apple slices",
+ing:["2½ lb boneless chicken thighs","10 cups homemade chicken stock","4 carrots, 3 celery ribs, 1 onion","1½ cups whole wheat orzo","4 eggs + 3 lemons","5 oz spinach, fresh dill, olive oil"],
+prep:"Chop carrots, celery and onion. Juice lemons.",
+steps:["Dutch oven: soften vegetables in olive oil, 8 min.","Add stock and chicken. Simmer 25 min, until chicken reaches 165°F. Remove and shred small.","Add orzo, cook until very soft (about 10 min).","Whisk eggs with lemon juice. Slowly whisk in 2 cups hot broth.","Turn heat to low. Stir in egg mix, chicken, spinach and dill until the soup reaches 160°F. Do not boil."],
+reheat:"Microwave, stirring often, until steaming. Add stock if thick.",
+sys:{Angiogenesis:"spinach, apples",Regeneration:"spinach, olive oil",Microbiome:"sourdough, apples","DNA protection":"carrots, lemon",Immunity:"onion, spinach"},
+brain:"Eggs supply choline.",chol:"Olive oil provides mostly monounsaturated fat.",bone:"Spinach adds vitamin K; chicken adds protein.",fact:"Avgolemono gets its creaminess from eggs and lemon, with no dairy."},
+chix:{e:"🍗",n:"Greek chicken stew",side:"Sourdough + spoon of yogurt",
+ing:["3 lb boneless chicken thighs","2 cups homemade chicken stock","28 oz can crushed tomatoes + 2 tbsp tomato paste","1 butternut squash, 3 carrots, 2 onions, 5 garlic cloves","1 bunch kale","Cinnamon stick, 2 bay leaves, oregano, red wine vinegar, olive oil"],
+prep:"Cube squash, chop carrots, onions and garlic.",
+steps:["Ninja Foodi on sear: soften onions and garlic in oil.","Add stock and spices, then chicken. Top with tomatoes and paste, plus 1 tbsp vinegar (don't stir; stay under max fill).","Pressure cook HIGH 10 min, quick release. Remove chicken (165°F or higher) and shred.","Add squash and carrots. Pressure cook 3 min, quick release.","Return chicken, stir in chopped kale until soft. Remove bay and cinnamon."],
+reheat:"Microwave covered, stir halfway, until steaming.",
+sys:{Angiogenesis:"tomatoes, kale, cinnamon",Regeneration:"kale",Microbiome:"sourdough, yogurt, garlic","DNA protection":"tomatoes, carrots, squash",Immunity:"garlic"},
+brain:"Chicken provides choline and vitamin B6.",chol:"Vegetables add fiber, and olive oil provides monounsaturated fat.",bone:"Protein, plus vitamin K from kale.",fact:"Cooking tomatoes with oil makes their lycopene easier to absorb."},
+turkey:{e:"🦃",n:"Turkey meatballs, red cabbage and white beans",side:"Herbed yogurt sauce",
+ing:["2½ lb ground turkey","1 egg, ½ cup sourdough crumbs","1 red cabbage, 2 lb carrots","3 cans cannellini beans","Parsley, mint, 4 garlic cloves, cumin, oregano, 2 lemons","1½ cups homemade yogurt, olive oil","½ cup shelled pistachios, finely ground"],
+prep:"Mix and roll meatballs (keep cold, cook same day). Slice cabbage and carrots. Stir up sauce.",
+steps:["Heat oven to 425°F.","Sheet pan 1: cabbage, small carrot pieces, oil, cumin. Roast 15 min.","Sheet pan 2: meatballs.","Add drained beans to the vegetables. Roast both 18–20 min, until meatballs reach 165°F.","Sauce: yogurt, mint, parsley, garlic, lemon.","Sprinkle finely ground pistachios over the top."],
+reheat:"Add a splash of water, cover and microwave. Keep sauce cold.",
+sys:{Angiogenesis:"beans, red cabbage",Regeneration:"olive oil",Microbiome:"yogurt, beans, cabbage","DNA protection":"carrots, lemon",Immunity:"garlic, cabbage"},
+brain:"Red cabbage is rich in anthocyanins.",chol:"Bean fiber helps lower LDL.",bone:"Yogurt gives calcium; cabbage and parsley give vitamin K.",fact:"Red cabbage is your beet stand-in, and its color turns bluer in alkaline conditions."},
+tofu:{e:"🥢",n:"Ginger-scallion tofu with black beans",side:"Brown rice",
+ing:["3 blocks firm tofu","2 cans black beans","2 lb bok choy, 1 lb mushrooms, 3 sweet potatoes","Fresh ginger, scallions, 4 garlic cloves","Soy sauce, unsweetened rice vinegar, olive oil","2 cups dry brown rice, ground walnuts and pistachios"],
+prep:"Cube tofu and sweet potatoes. Make sauce (ginger, scallion, garlic, soy sauce, vinegar, olive oil).",
+steps:["Start the rice (Dutch oven, about 45 min). Heat oven to 425°F.","Sheet pan: sweet potato in oil, 15 min.","Add tofu, mushrooms, drained beans (use a second pan if crowded). Roast 15 min.","Add chopped bok choy. Roast 6 min.","Toss with sauce. Serve over rice with ground walnuts and pistachios."],
+reheat:"Sprinkle water over rice, cover and microwave. Refrigerate rice promptly.",
+sys:{Angiogenesis:"soy, bok choy",Regeneration:"bok choy, olive oil",Microbiome:"black beans, mushrooms","DNA protection":"sweet potato, walnuts",Immunity:"mushrooms, garlic"},
+brain:"Walnuts provide plant omega-3 (ALA).",chol:"Soy and beans in place of meat support healthy LDL.",bone:"Calcium-set tofu and bok choy supply calcium.",fact:"Look for calcium sulfate on the tofu label: it means much more calcium."},
+lentil:{e:"🥣",n:"Greek lentil soup (fakes) + crispy tofu",side:"Fried tofu cubes + sourdough",fast:1,
+ing:["1½ lb brown lentils","3 carrots, 3 celery ribs, 1 onion, 6 garlic cloves","3 tbsp tomato paste, 2 bay leaves, oregano","5 oz spinach, red wine vinegar, olive oil","About 10 cups water","Side per dinner: 2 blocks firm tofu"],
+prep:"Chop vegetables. Rinse lentils.",
+steps:["Ninja Foodi on sear: soften vegetables in oil.","Add lentils, paste, herbs and water. Never fill past halfway for lentils; in a small Foodi, make half and finish the rest in the Dutch oven (simmer 45 min).","Pressure cook HIGH 12 min, full natural release.","Stir in spinach, vinegar, salt, and hot water to thin.","Move soup to a bowl, wipe the pot, and make the crispy tofu."],
+reheat:"Add water and microwave. Crisp tofu fresh if you can.",
+sys:{Angiogenesis:"soy, lentils",Regeneration:"spinach, olive oil",Microbiome:"lentils, sourdough, garlic","DNA protection":"carrots, tomato paste",Immunity:"garlic, onion"},
+brain:"Lentils are rich in folate.",chol:"Soluble fiber helps lower LDL.",bone:"Calcium-set tofu adds calcium; spinach adds vitamin K.",fact:"A splash of vinegar is the classic finish for fakes."},
+shrimp:{e:"🦐",n:"Tomato-garlic shrimp and white beans",side:"Sourdough toast",fast:1,
+ing:["3 lb frozen peeled shrimp","4 cans cannellini beans","28 oz can crushed tomatoes","1 bunch kale, 1 onion, 8 garlic cloves","Oregano, mild paprika, parsley, 2 lemons, olive oil","½ cup shelled pistachios, finely ground"],
+prep:"Move shrimp from freezer to fridge to thaw. Chop onion, garlic and kale.",
+steps:["Dutch oven: soften onion and garlic in oil.","Add tomatoes, oregano, paprika. Simmer 10 min.","Add beans and kale, 10 min.","Add shrimp, cook 4–6 min until pink and opaque.","Finish with lemon, parsley and finely ground pistachios."],
+reheat:"Microwave gently, stirring, until hot. Eat within 3 days.",
+sys:{Angiogenesis:"tomatoes, kale, beans",Regeneration:"kale, olive oil",Microbiome:"beans, sourdough","DNA protection":"tomatoes, lemon",Immunity:"garlic"},
+brain:"Shrimp provides B12, choline and selenium.",chol:"Beans add fiber alongside lean protein.",bone:"Beans add calcium; kale adds vitamin K.",fact:"Shrimp's pink color comes from astaxanthin, an antioxidant."}
+};
+const TOFU=`<h4>Crispy tofu (per dinner)</h4><ul><li>2 blocks raw firm tofu, 2 tbsp olive oil, ½ tsp each salt and garlic powder, 2 tbsp arrowroot or cornstarch</li></ul><ol><li>Morning: wrap tofu in a towel and set a cast iron pan on top for 20 min. Cut ¾ inch cubes and refrigerate.</li><li>Toss with oil, seasoning and starch.</li><li>Ninja Foodi air crisp at 400°F, 15 min, shaking twice (work in batches). Or cast iron over medium-high, 10–12 min, turning.</li></ol>`;
+const base={};
+[[1,"c","avgo"],[2,"c","turkey"],[5,"c","lentil"],[6,"l","turkey"],[7,"c","tofu"],[8,"l","lentil"],[9,"c","turkey"],[12,"l","turkey"],[13,"c","shrimp"],[14,"c","avgo"],[15,"l","shrimp"],[16,"l","avgo"],[19,"c","chix"],[20,"c","lentil"],[21,"l","chix"],[22,"l","lentil"],[23,"c","tofu"],[26,"c","turkey"],[27,"c","shrimp"],[28,"l","turkey"],[29,"l","shrimp"],[30,"c","tofu"]].forEach(([d,t,r])=>base[d]={t,r});
+[3,10,17,24,31].forEach(d=>base[d]={t:"s"});[4,11,18,25].forEach(d=>base[d]={t:"b"});
+const SUN={3:"turkey meatballs or avgolemono",10:"turkey meatballs",17:"avgolemono",24:"ginger tofu",31:"ginger tofu"};
+const FAST=[5,13,15,20,22,27,29];
+const TRIPS=[
+{id:"a",date:-3,when:"Mon Dec 28",title:"Flour and milk",items:[["Bread flour, 12 lb",8.99,"Costco"],["Whole milk, 2 gal (kefir, yogurt)",7.10,"Costco"]]},
+{id:"b",date:0,when:"Thu Dec 31",title:"Big stock-up",items:[["Boneless chicken thighs, 2½ lb (Jan 1)",11,"Costco"],["Ground turkey, 2½ lb (Jan 2)",12,"Costco"],["Red cabbage (Jan 2)",3,"Safeway"],["Cannellini beans, 3 cans (Jan 2)",4,"Safeway"],["Parsley + mint (Jan 2)",4,"Safeway"],["Eggs for recipes, ½ dozen",3,"Safeway"],["Brown lentils, 3 lb (both batches)",6,"Safeway"],["Firm tofu for Jan 5, 2 blocks",4,"Safeway"],["Whole wheat orzo, 2 boxes",5,"Safeway"],["Carrots, 10 lb",9,"Costco"],["Onions, 5 lb",5,"Costco"],["Garlic, 1 bag",4,"Costco"],["Lemons, 1 bag",7,"Costco"],["Apples, 3 lb",6,"Safeway"],["Celery",3,"Safeway"],["Spinach, 1 lb tub",5,"Costco"],["Dill",2,"Safeway"],["Tomato paste (Jan 5)",1,"Safeway"]]},
+{id:"c",date:7,when:"Thu Jan 7",title:"Tofu night + meatballs",items:[["Ground turkey, 2½ lb (Jan 9; freeze flat or buy Jan 9)",12,"Costco"],["Firm tofu, 5 blocks (3 tonight, 2 for Jan 8)",10,"H-Mart"],["Black beans, 2 cans",2,"H-Mart"],["Cannellini beans, 3 cans",4,"Safeway"],["Red cabbage",3,"Safeway"],["Bok choy, 2 lb",4,"H-Mart"],["Mushrooms, 1 lb",4,"H-Mart"],["Sweet potatoes, 3",4,"H-Mart"],["Ginger + scallions",3,"H-Mart"],["Parsley + mint",4,"Safeway"],["Whole milk, 2 gal (kefir, yogurt)",7.10,"Costco"]]},
+{id:"d",date:12,when:"Tue Jan 12",title:"Shrimp + soup",items:[["Frozen peeled shrimp, 3 lb (Jan 13)",21,"Costco"],["Boneless chicken thighs, 2½ lb (Jan 14)",11,"Safeway"],["Cannellini beans, 4 cans",5,"Safeway"],["Crushed tomatoes 28 oz",3,"Safeway"],["Kale, spinach, celery, dill, parsley",12,"Safeway"],["Eggs for recipes, ½ dozen",3,"Safeway"],["Lemons, 5",4,"Safeway"]]},
+{id:"e",date:19,when:"Tue Jan 19",title:"Stew, lentils, tofu",items:[["Boneless chicken thighs, 3 lb (tonight)",13,"Costco"],["Firm tofu, 7 blocks for Jan 20, 22, 23 (check dates)",14,"Costco"],["Butternut squash, kale, spinach, celery",13,"Safeway"],["Crushed tomatoes 28 oz",3,"Safeway"],["Black beans, 2 cans",2,"Safeway"],["Bok choy, mushrooms, sweet potatoes, ginger, scallions",15,"H-Mart"],["Whole milk, 2 gal (kefir, yogurt)",7.10,"Costco"],["Bread flour, 12 lb",8.99,"Costco"]]},
+{id:"f",date:26,when:"Tue Jan 26",title:"Last week",items:[["Ground turkey, 2½ lb (tonight)",12,"Costco"],["Frozen peeled shrimp, 3 lb",21,"Costco"],["Firm tofu, 3 blocks (Jan 30)",6,"H-Mart"],["Cannellini beans, 7 cans",8,"Safeway"],["Black beans, 2 cans",2,"Safeway"],["Crushed tomatoes 28 oz",3,"Safeway"],["Red cabbage, kale",5,"Safeway"],["Bok choy, mushrooms, sweet potatoes (buy firm), ginger, scallions",15,"H-Mart"],["Parsley, mint, lemons",8,"Safeway"],["Eggs for meatballs, ½ dozen",3,"Safeway"],["Whole milk, 2 gal (kefir, yogurt)",7.10,"Costco"]]}
+];
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let state=load("jan27",{}),pending=load("jan27p",{}),sel=null;
+/* state keys: "plan" = {date: original date whose meal now sits there}; "c:ID" = checked */
+const src=d=>(state.plan||{})[d]||d, plan=d=>base[src(d)];
+const dow=d=>new Date(2027,0,d).getDay(), DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const label=d=>DN[dow(d)]+" Jan "+d;
+function title(d){const p=plan(d);if(p.t=="s")return{e:"🥡",s:"Takeout",n:"Kids: leftovers. Adults: takeout"};if(p.t=="b")return{e:"📚",s:"Book Club",n:"Book Club (dinner provided)"};const r=R[p.r];return{e:r.e,s:(p.t=="c"?"Cook":"Left­overs"),n:(p.t=="c"?"Cook: ":"Leftovers: ")+r.n}}
+function warns(d){const p=plan(d),w=[];if(FAST.includes(d)&&p.t!="b"&&(p.t=="s"||!R[p.r].fast))w.push("☦️ This is a fasting date, but this meal isn't fasting-friendly.");
+if(p.t=="l"){const max=p.r=="shrimp"?3:4;let ok=0;for(let i=Math.max(1,d-max);i<d;i++){const q=plan(i);if(q.t=="c"&&q.r==p.r)ok=1}if(!ok)w.push(`⚠️ No batch of this was cooked in the ${max} days before.`)}
+if(p.t=="c"&&dow(d)==1)w.push("📚 Monday is usually Book Club.");
+if(p.t=="c"&&src(d)!=d)w.push("🛒 Moved: check the shopping dates so fresh meat, tofu and greens are bought in time and used quickly.");
+return w.map(x=>`<div class="warn">${x}</div>`).join("")}
+function mover(d){let o=`<option value="">Swap this meal with…</option>`;for(let i=1;i<=31;i++)if(i!=d)o+=`<option value="${i}">${label(i)}: ${title(i).n}</option>`;return `<select style="width:100%" data-move="${d}">${o}</select>`}
+function recipe(k){const r=R[k],li=a=>a.map(x=>`<li>${x}</li>`).join("");return `<h4>Ingredients (big batch)</h4><ul>${li(r.ing)}</ul><h4>Cook</h4><ol>${li(r.steps)}</ol><p><b>Side:</b> ${r.side}<br><b>Reheat:</b> ${r.reheat}</p>${k=="lentil"?TOFU:""}`}
+function detail(d){const p=plan(d),t=title(d);let h=`<div class="card"><h3>${label(d)} ${FAST.includes(d)?"☦️ Fast":""}</h3><b>${t.e} ${t.n}</b>${warns(d)}`;
+if(p.t=="c")h+=`<h4>Morning prep</h4><p>${R[p.r].prep}</p><p><b>Evening:</b> start by 3:45 for 5:15 dinner.</p>${recipe(p.r)}`;
+if(p.t=="l")h+=`<p>No main cooking. Reheat: ${R[p.r].reheat}<br>Side: ${R[p.r].side}</p>${p.r=="lentil"?TOFU:""}`;
+if(p.t=="s")h+=`<p>Kids eat ${SUN[src(d)]} (check dates in the fridge). Order takeout after bedtime. Pack Monday lunch.</p>`;
+if(p.t=="b")h+=`<p>No cooking. Lunch is leftovers.</p>`;
+if(d<31){const q=plan(d+1);if(q.t=="c")h+=`<p><b>Get ahead for tomorrow:</b> ${R[q.r].prep}</p>`}
+const st={11:"Make chicken stock by Jan 13 (for Jan 14).",16:"Make or thaw chicken stock by Jan 18 (for Jan 19)."}[d];if(st)h+=`<p>🫙 ${st}</p>`;
+if(d==1)h+=`<p>🫙 Have chicken stock made by Dec 31 (from bones you have).</p>`;
+return h+mover(d)+`</div>`}
+function todayBox(){const n=new Date(),d=Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(2026,11,31))/864e5);
+if(d>31)return"";
+const date=new Date(2027,0,d).toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"});
+let h=`<div class="card" style="border:2px solid var(--acc)"><h3>☀️ Today: ${date}</h3>`;
+if(d<-3)h+=`<p>The plan starts soon. First shopping trip: <b>Mon Dec 28</b> (flour and milk).</p>`;
+const t=TRIPS.find(t=>t.date==d);if(t)h+=`<p>🛒 <b>Shop this morning:</b> ${t.title} (see Shopping tab)</p>`;
+if(d>=1){const p=plan(d),x=title(d);h+=`<p><b>Dinner:</b> ${x.e} ${x.n}</p>${warns(d)}`;
+const prep=p.t=="c"?R[p.r].prep:p.t=="l"?"Nothing to cook. Reheat at dinner time.":p.t=="s"?"Check kids' leftovers. Pack Monday lunch.":"No prep. Leftovers for lunch.";
+h+=`<p><b>Morning prep:</b> ${prep}${p.r=="lentil"?" Press and cube the tofu.":""}</p>`;
+if(p.t=="c")h+=`<p><b>Start cooking by 3:45.</b></p>`}
+if(d>=0&&d<31){const q=plan(d+1);if(q.t=="c")h+=`<p><b>Get ahead for tomorrow (${R[q.r].n}):</b> ${R[q.r].prep}</p>`}
+if(d==0)h+=`<p>🫙 Have chicken stock ready for Jan 1.</p>`;
+if(d==11)h+=`<p>🫙 Make chicken stock by Jan 13.</p>`;if(d==16)h+=`<p>🫙 Make or thaw chicken stock by Jan 18.</p>`;
+if(d>=1)h+=`<button data-day="${d}">See full recipe and details</button>`;
+return h+"</div>"}
+function render(){
+$("today").innerHTML=todayBox();
+let h=DN.map(x=>`<div class="dow">${x}</div>`).join("")+"<div></div>".repeat(5);
+for(let d=1;d<=31;d++){const t=title(d);h+=`<button class="day ${sel==d?"sel":""}" data-day="${d}"><b>${d}${FAST.includes(d)?"☦️":""}${warns(d)?"❗":""}</b><span>${t.e}</span>${t.s}</button>`}
+$("cal").innerHTML=h;$("detail").innerHTML=sel?detail(sel):`<p>Tap a day for details.</p>`;
+const open=[...document.querySelectorAll("details[open]")].map(x=>x.id);
+$("weeks").innerHTML=[[1,2],[3,9],[10,16],[17,23],[24,30],[31,31]].map(([a,b],i)=>{let rows="",ks=new Set();for(let d=a;d<=b;d++){const p=plan(d),t=title(d);if(p.r)ks.add(p.r);rows+=`<div class="row"><b>${label(d)}</b> ${FAST.includes(d)?"☦️":""} ${t.e} ${t.n}${warns(d)}<details id="m${d}"><summary>Move</summary>${mover(d)}</details></div>`}
+const health=[...ks].map(k=>{const r=R[k];return `<div class="row"><b>${r.e} ${r.n}</b><br>${Object.entries(r.sys).map(([s,f])=>`<span class="tag"><b>${s}:</b> ${f}</span>`).join("")}<ul><li>🧠 ${r.brain}</li><li>❤️ ${r.chol}</li><li>🦴 ${r.bone}</li><li>✨ ${r.fact}</li></ul></div>`}).join("")||"<p>Leftovers from last week's cooking.</p>";
+return `<div class="card"><h3>${a==b?"Jan "+a:`Week of Jan ${a}–${b}`}</h3>${rows}<h4>💚 Health benefits</h4>${health}</div>`}).join("")+`<p style="font-size:.85rem">Defense systems follow Dr. William Li's <i>Eat to Beat Disease</i>. These are food-level benefits, not medical promises. Following Dr. Jason Fung's themes: whole foods, no added sugar, no evening snacking.</p>`;
+$("recipes").innerHTML=Object.keys(R).map(k=>`<div class="card"><details id="r${k}"><summary>${R[k].e} ${R[k].n}${R[k].fast?" ☦️":""}</summary>${recipe(k)}</details></div>`).join("");
+let total=0;const stores={},sum=t=>t.items.reduce((s,x)=>s+x[1],0),$$=v=>v.toFixed(2);
+$("trips").innerHTML=TRIPS.map(t=>{total+=sum(t);return `<div class="card"><h3>${t.when} (morning): ${t.title} · ~$${$$(sum(t))}</h3>${t.items.map((x,i)=>{const id="c:"+t.id+":"+x[0];stores[x[2]]=(stores[x[2]]||0)+x[1];return `<label class="item ${state[id]?"done":""}"><input type="checkbox" data-c="${id.replace(/"/g,"")}" ${state[id]?"checked":""}><span>${x[0]} <small>· ${x[2]} · $${$$(x[1])}</small></span></label>`}).join("")}</div>`}).join("");
+$("prices").innerHTML=`<div class="card"><table><tr><th>Trip</th><th>Estimate</th></tr>${TRIPS.map(t=>`<tr><td>${t.when}</td><td>$${$$(sum(t))}</td></tr>`).join("")}<tr><th>Total</th><th id="total">$${$$(total)}</th></tr></table><h4>By store</h4><table>${Object.entries(stores).map(([s,v])=>`<tr><td>${s}</td><td>$${$$(v)}</td></tr>`).join("")}</table><p>Rough planning estimates, not live prices. Breakfast foods aren't included.</p><h4>Where to buy</h4><ul><li><b>Costco:</b> meat, shrimp, carrots, onions, bread flour, milk.</li><li><b>H-Mart:</b> tofu, bok choy, mushrooms, ginger.</li><li><b>Safeway:</b> cans, herbs, fill-ins. King Soopers or Walmart as backups.</li><li>Look for Colorado-grown carrots, onions, apples, squash, cabbage and dry beans.</li></ul><h4>To spend less</h4><ul><li>Check the pantry before each trip.</li><li>Buy organic only when the price is close.</li><li>Cook dry beans instead of canned.</li></ul></div>`;
+open.forEach(i=>{const e=$(i);if(e&&i[0]!="m")e.open=true})}
+const on=SUPABASE_URL&&SUPABASE_KEY, api=()=>SUPABASE_URL.replace(/\/$/,"")+"/rest/v1/meal_state";
+const hdr=x=>Object.assign({apikey:SUPABASE_KEY,"Content-Type":"application/json"},SUPABASE_KEY.startsWith("eyJ")?{Authorization:"Bearer "+SUPABASE_KEY}:{},x);
+let busy=false;
+async function sync(){if(!on){$("sync").textContent="Saving on this device only (sync not set up yet)";return}if(busy)return;busy=true;let ok=false;
+try{const sent=Object.entries(pending);if(sent.length){const r=await fetch(api()+"?on_conflict=key",{method:"POST",headers:hdr({Prefer:"resolution=merge-duplicates"}),body:JSON.stringify(sent.map(([key,value])=>({key,value})))});if(!r.ok)throw 0;sent.forEach(([k,v])=>{if(pending[k]===v)delete pending[k]});save("jan27p",pending)}
+const r=await fetch(api()+"?select=key,value",{headers:hdr(),cache:"no-store"});if(!r.ok)throw 0;const n={};(await r.json()).forEach(x=>n[x.key]=x.value);Object.assign(n,pending);
+const sig=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]]));if(sig(n)!=sig(state)){state=n;save("jan27",state);render()}ok=true;$("sync").textContent="✅ Synced"}
+catch(e){$("sync").textContent="⚠️ Can't sync right now. Saved here; will retry."}busy=false;if(ok&&Object.keys(pending).length)sync()}
+function put(c){Object.assign(state,c);Object.assign(pending,c);save("jan27",state);save("jan27p",pending);render();sync()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(b){sel=+b.dataset.day;render();$("detail").scrollIntoView({behavior:"smooth"})}});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.c)put({[t.dataset.c]:t.checked});if(t.dataset.move&&t.value){const a=+t.dataset.move,b=+t.value;put({plan:{...state.plan,[a]:src(b),[b]:src(a)}})}});
+$("reset").onclick=()=>{if(confirm("Reset all meals to the original plan?"))put({plan:{}})};
+[1,2].forEach(n=>$("t"+n).onclick=()=>[1,2].forEach(m=>{$("p"+m).hidden=m!=n;$("t"+m).className=m==n?"on":""}));
+render();sync();setInterval(sync,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
+</script></body></html>
