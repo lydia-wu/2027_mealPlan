@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meal Plans</title>
+<style>body{font:18px/1.5 system-ui,sans-serif;background:#fbf7f1;color:#2d2a26;max-width:500px;margin:auto;padding:16px}
+a{display:block;background:#fff;border:1px solid #e8dfd3;border-radius:14px;padding:16px;margin:10px 0;color:#a8432a;text-decoration:none}</style></head>
+<body><h1>🍲 Meal Plans</h1><div id="list"></div>
+<script>
+// Add one line here for each new month
+const MONTHS = [
+  ["2027-01", "January 2027", "january-2027-dinners.html"],
+];
+const now = new Date();
+const key = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+const current = MONTHS.find(m => m[0] === key);
+if (current && !location.search.includes("all")) location.replace(current[2]);
+document.getElementById("list").innerHTML = [...MONTHS].reverse().map(m => `<a href="${m[2]}">${m[1]}</a>`).join("");
+</script></body></html>

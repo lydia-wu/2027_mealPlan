@@ -22,7 +22,7 @@ label.item.done span{text-decoration:line-through;color:var(--mut)}
 select{max-width:100%;font-size:.9rem}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
 summary{cursor:pointer;font-weight:600}
 </style></head><body><main>
-<h1>🍲 January 2027 Dinners</h1><div id="sync"></div>
+<h1>🍲 January 2027 Dinners</h1><a href="./?all">← All months</a><div id="sync"></div>
 <div class="tabs"><button id="t1" class="on">📅 Meal Plan</button><button id="t2">🛒 Shopping</button></div>
 <section id="p1"><div id="today"></div><div class="cal" id="cal"></div><div id="detail"></div>
 <h2>Week by week</h2><div id="weeks"></div>
@@ -150,10 +150,11 @@ $("prices").innerHTML=`<div class="card"><table><tr><th>Trip</th><th>Estimate</t
 open.forEach(i=>{const e=$(i);if(e&&i[0]!="m")e.open=true})}
 const on=SUPABASE_URL&&SUPABASE_KEY, api=()=>SUPABASE_URL.replace(/\/$/,"")+"/rest/v1/meal_state";
 const hdr=x=>Object.assign({apikey:SUPABASE_KEY,"Content-Type":"application/json"},SUPABASE_KEY.startsWith("eyJ")?{Authorization:"Bearer "+SUPABASE_KEY}:{},x);
+const MONTH="2027-01/";
 let busy=false;
 async function sync(){if(!on){$("sync").textContent="Saving on this device only (sync not set up yet)";return}if(busy)return;busy=true;let ok=false;
-try{const sent=Object.entries(pending);if(sent.length){const r=await fetch(api()+"?on_conflict=key",{method:"POST",headers:hdr({Prefer:"resolution=merge-duplicates"}),body:JSON.stringify(sent.map(([key,value])=>({key,value})))});if(!r.ok)throw 0;sent.forEach(([k,v])=>{if(pending[k]===v)delete pending[k]});save("jan27p",pending)}
-const r=await fetch(api()+"?select=key,value",{headers:hdr(),cache:"no-store"});if(!r.ok)throw 0;const n={};(await r.json()).forEach(x=>n[x.key]=x.value);Object.assign(n,pending);
+try{const sent=Object.entries(pending);if(sent.length){const r=await fetch(api()+"?on_conflict=key",{method:"POST",headers:hdr({Prefer:"resolution=merge-duplicates"}),body:JSON.stringify(sent.map(([key,value])=>({key:MONTH+key,value})))});if(!r.ok)throw 0;sent.forEach(([k,v])=>{if(pending[k]===v)delete pending[k]});save("jan27p",pending)}
+const r=await fetch(api()+"?select=key,value&key=like."+encodeURIComponent(MONTH+"*"),{headers:hdr(),cache:"no-store"});if(!r.ok)throw 0;const n={};(await r.json()).forEach(x=>n[x.key.slice(MONTH.length)]=x.value);Object.assign(n,pending);
 const sig=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]]));if(sig(n)!=sig(state)){state=n;save("jan27",state);render()}ok=true;$("sync").textContent="✅ Synced"}
 catch(e){$("sync").textContent="⚠️ Can't sync right now. Saved here; will retry."}busy=false;if(ok&&Object.keys(pending).length)sync()}
 function put(c){Object.assign(state,c);Object.assign(pending,c);save("jan27",state);save("jan27p",pending);render();sync()}
