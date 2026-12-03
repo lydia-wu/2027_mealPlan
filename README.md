@@ -30,6 +30,7 @@
 - The home page and month-specific saving were tested with a stand-in for Supabase. Your real **✅ Synced** check is the final test.
 - Free Supabase projects pause after a week of low activity. Click **Resume** in the dashboard.
 - The site has no login, so anyone who finds it can change checkmarks and meals. Never upload a Supabase **secret** key.
+- This is the top level: [2027 Months](https://lydia-wu.github.io/2027_mealPlan/?all)
 
 ## Idea for February
 Note which January meals were hits, which flopped, and which nights felt rushed.
